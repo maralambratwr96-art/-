@@ -1,0 +1,154 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public non-PII fancier profile for registered دفتر الحمام users and 3D game players.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "loftName": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "specialty": { "type": "string", "enum": ["غزار", "زاجل", "كرزلي", "صافي", "بلدي"] },
+        "shirtColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "prefix": { "type": "string", "minLength": 1, "maxLength": 6 },
+        "points": { "type": "integer" },
+        "grain": { "type": "integer" },
+        "pigeonsCount": { "type": "integer" },
+        "geneticsStars": { "type": "integer" },
+        "geneticsUnlocked": { "type": "integer" },
+        "whistleCount": { "type": "integer" },
+        "fedCount": { "type": "integer" },
+        "collectedCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "loftName",
+        "specialty",
+        "shirtColor",
+        "prefix",
+        "points",
+        "grain",
+        "pigeonsCount",
+        "geneticsStars",
+        "geneticsUnlocked",
+        "whistleCount",
+        "fedCount",
+        "collectedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PigeonRecord": {
+      "title": "PigeonRecord",
+      "description": "Serial-numbered pigeon entry belonging to a user's دفتر الحمام.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "breed": { "type": "string", "enum": ["غزار", "زاجل", "كرزلي", "صافي", "بلدي"] },
+        "sex": { "type": "string", "enum": ["male", "female"] },
+        "colorDesc": { "type": "string", "minLength": 0, "maxLength": 100 },
+        "status": { "type": "string", "enum": ["جاهز للطيران", "راقد", "فرخ صغير", "مبطّل راحة", "مباع"] },
+        "hatchDate": { "type": "string", "maxLength": 20 },
+        "ring": { "type": "string", "maxLength": 30 },
+        "fatherId": { "type": "string", "maxLength": 128 },
+        "motherId": { "type": "string", "maxLength": 128 },
+        "source": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "name", "breed", "sex", "colorDesc", "status", "createdAt", "updatedAt"]
+    },
+    "PairRecord": {
+      "title": "PairRecord",
+      "description": "Breeding pair entry tracking eggs and expected hatch dates.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "maleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "femaleId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "eggDate": { "type": "string", "maxLength": 20 },
+        "incubateDays": { "type": "integer" },
+        "status": { "type": "string", "enum": ["نشط", "راقد على بيض", "فقس", "مفصول"] },
+        "chicksCount": { "type": "integer" },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "code", "maleId", "femaleId", "incubateDays", "status", "chicksCount", "createdAt", "updatedAt"]
+    },
+    "LogRecord": {
+      "title": "LogRecord",
+      "description": "Daily logbook entry for breeding, feeding, health, flight, or game milestones.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "type": { "type": "string", "enum": ["تزاوج", "تبييض", "فقس", "طيران", "تغذية", "دواء", "بيع", "إنجاز لعبة", "ملاحظة"] },
+        "pigeonCode": { "type": "string", "maxLength": 20 },
+        "note": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "date", "type", "note", "createdAt", "updatedAt"]
+    },
+    "GeneticsProgress": {
+      "title": "GeneticsProgress",
+      "description": "Saved progress for the Genetics Challenge game.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "unlocked": { "type": "integer" },
+        "totalStars": { "type": "integer" },
+        "stars": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "unlocked", "totalStars", "stars", "updatedAt"]
+    },
+    "ChatMessageRecord": {
+      "title": "ChatMessageRecord",
+      "description": "Shared community message in the Kilo 4.5 neighborhood chat.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "specialty": { "type": "string", "enum": ["غزار", "زاجل", "كرزلي", "صافي", "بلدي"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "senderName", "specialty", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public non-PII fancier directory and game stats for every registered دفتر الحمام user."
+    },
+    "/users/{userId}/pigeons/{pigeonId}": {
+      "schema": { "$ref": "#/entities/PigeonRecord" },
+      "description": "Owner-only serial-numbered pigeon records."
+    },
+    "/users/{userId}/pairs/{pairId}": {
+      "schema": { "$ref": "#/entities/PairRecord" },
+      "description": "Owner-only breeding pair records."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/LogRecord" },
+      "description": "Owner-only daily activity log entries."
+    },
+    "/users/{userId}/gameState/genetics": {
+      "schema": { "$ref": "#/entities/GeneticsProgress" },
+      "description": "Owner-only saved Genetics Challenge progress."
+    },
+    "/chatMessages/{msgId}": {
+      "schema": { "$ref": "#/entities/ChatMessageRecord" },
+      "description": "Public neighborhood chat messages written by authenticated fanciers."
+    }
+  }
+}

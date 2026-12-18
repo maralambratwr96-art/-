@@ -1,0 +1,291 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ─── Primitive Helpers ───
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isIntRange(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isBreed(val) {
+      return val in ['غزار', 'زاجل', 'كرزلي', 'صافي', 'بلدي'];
+    }
+
+    // ─── Validation Blueprints ───
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'loftName', 'specialty', 'shirtColor', 'prefix',
+          'points', 'grain', 'pigeonsCount', 'geneticsStars', 'geneticsUnlocked',
+          'whistleCount', 'fedCount', 'collectedCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'loftName', 'specialty', 'shirtColor', 'prefix',
+          'points', 'grain', 'pigeonsCount', 'geneticsStars', 'geneticsUnlocked',
+          'whistleCount', 'fedCount', 'collectedCount', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isStr(data.displayName, 1, 40)
+        && isStr(data.loftName, 1, 50)
+        && isBreed(data.specialty)
+        && data.shirtColor is string && data.shirtColor.matches('^#[0-9a-fA-F]{6}$')
+        && isStr(data.prefix, 1, 6)
+        && isIntRange(data.points, 0, 1000000)
+        && isIntRange(data.grain, 0, 10000)
+        && isIntRange(data.pigeonsCount, 0, 5000)
+        && isIntRange(data.geneticsStars, 0, 30)
+        && isIntRange(data.geneticsUnlocked, 1, 10)
+        && isIntRange(data.whistleCount, 0, 100000)
+        && isIntRange(data.fedCount, 0, 100000)
+        && isIntRange(data.collectedCount, 0, 100000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPigeon(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'code', 'name', 'breed', 'sex', 'colorDesc', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'code', 'name', 'breed', 'sex', 'colorDesc', 'status',
+          'hatchDate', 'ring', 'fatherId', 'motherId', 'source', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isStr(data.code, 1, 20)
+        && isStr(data.name, 1, 40)
+        && isBreed(data.breed)
+        && data.sex in ['male', 'female']
+        && isStr(data.colorDesc, 0, 100)
+        && data.status in ['جاهز للطيران', 'راقد', 'فرخ صغير', 'مبطّل راحة', 'مباع']
+        && (!('hatchDate' in data) || isStr(data.hatchDate, 0, 20))
+        && (!('ring' in data) || isStr(data.ring, 0, 30))
+        && (!('fatherId' in data) || isStr(data.fatherId, 0, 128))
+        && (!('motherId' in data) || isStr(data.motherId, 0, 128))
+        && (!('source' in data) || isStr(data.source, 0, 40))
+        && (!('notes' in data) || isStr(data.notes, 0, 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPair(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'code', 'maleId', 'femaleId', 'incubateDays', 'status',
+          'chicksCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'code', 'maleId', 'femaleId', 'eggDate', 'incubateDays',
+          'status', 'chicksCount', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isStr(data.code, 1, 20)
+        && isStr(data.maleId, 1, 128)
+        && isStr(data.femaleId, 1, 128)
+        && (!('eggDate' in data) || isStr(data.eggDate, 0, 20))
+        && isIntRange(data.incubateDays, 14, 24)
+        && data.status in ['نشط', 'راقد على بيض', 'فقس', 'مفصول']
+        && isIntRange(data.chicksCount, 0, 200)
+        && (!('notes' in data) || isStr(data.notes, 0, 240))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLog(data, userId) {
+      return data.keys().hasAll(['ownerId', 'date', 'type', 'note', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'date', 'type', 'pigeonCode', 'note', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isStr(data.date, 1, 20)
+        && data.type in ['تزاوج', 'تبييض', 'فقس', 'طيران', 'تغذية', 'دواء', 'بيع', 'إنجاز لعبة', 'ملاحظة']
+        && (!('pigeonCode' in data) || isStr(data.pigeonCode, 0, 20))
+        && isStr(data.note, 1, 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGeneticsProgress(data, userId) {
+      return data.keys().hasAll(['ownerId', 'unlocked', 'totalStars', 'stars', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'unlocked', 'totalStars', 'stars', 'updatedAt'])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isIntRange(data.unlocked, 1, 10)
+        && isIntRange(data.totalStars, 0, 30)
+        && data.stars is map && data.stars.size() <= 10
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['ownerId', 'senderName', 'specialty', 'text', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'senderName', 'specialty', 'text', 'createdAt'])
+        && data.ownerId == request.auth.uid
+        && isStr(data.senderName, 1, 40)
+        && isBreed(data.specialty)
+        && isStr(data.text, 1, 240)
+        && data.createdAt is timestamp;
+    }
+
+    // ─── /users/{userId} (Public non-PII fancier directory & game stats) ───
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (isOwner(userId) || (resource != null && existing().uid == userId));
+      allow list: if isSignedIn() && existing().points >= 0;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'loftName', 'specialty', 'shirtColor', 'prefix',
+          'points', 'grain', 'pigeonsCount', 'geneticsStars', 'geneticsUnlocked',
+          'whistleCount', 'fedCount', 'collectedCount', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // ─── /users/{userId}/pigeons/{pigeonId} ───
+      match /pigeons/{pigeonId} {
+        allow get: if isValidId(userId) && isValidId(pigeonId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(pigeonId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidPigeon(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(pigeonId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidPigeon(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'name', 'breed', 'sex', 'colorDesc', 'status',
+            'hatchDate', 'ring', 'fatherId', 'motherId', 'source', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(pigeonId) && isVerified() && isOwner(userId);
+      }
+
+      // ─── /users/{userId}/pairs/{pairId} ───
+      match /pairs/{pairId} {
+        allow get: if isValidId(userId) && isValidId(pairId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(pairId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidPair(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(pairId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidPair(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'maleId', 'femaleId', 'eggDate', 'incubateDays',
+            'status', 'chicksCount', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(pairId) && isVerified() && isOwner(userId);
+      }
+
+      // ─── /users/{userId}/logs/{logId} ───
+      match /logs/{logId} {
+        allow get: if isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().ownerId == userId;
+        allow create: if isValidId(userId) && isValidId(logId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidLog(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(logId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidLog(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'type', 'pigeonCode', 'note', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(logId) && isVerified() && isOwner(userId);
+      }
+
+      // ─── /users/{userId}/gameState/genetics ───
+      match /gameState/{stateId} {
+        allow get: if isValidId(userId) && isValidId(stateId) && stateId == 'genetics' && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(stateId) && stateId == 'genetics'
+          && isVerified()
+          && isOwner(userId)
+          && isValidGeneticsProgress(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(stateId) && stateId == 'genetics'
+          && isVerified()
+          && isOwner(userId)
+          && isValidGeneticsProgress(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'unlocked', 'totalStars', 'stars', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+
+    // ─── /chatMessages/{msgId} (Shared neighborhood chat) ───
+    match /chatMessages/{msgId} {
+      allow get: if isValidId(msgId) && isSignedIn() && resource != null && existing().ownerId is string;
+      allow list: if isSignedIn() && isBreed(existing().specialty);
+      allow create: if isValidId(msgId)
+        && isVerified()
+        && isValidChatMessage(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(msgId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

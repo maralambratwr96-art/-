@@ -1,0 +1,6 @@
+{
+  "name": "عالم الغواة 3D - مدينة الأمل",
+  "description": "ساحة ثلاثية الأبعاد لغواة الحمام في مدينة الأمل (كيلو ٤.٥) بمدينة نصر، مع حركة تفاعلية وشات قريب وتصفير وإطلاق أسراب الحمام فوق الغيات.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

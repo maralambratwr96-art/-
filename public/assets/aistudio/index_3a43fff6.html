@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f2ec" />
+    <meta
+      name="description"
+      content="دفتر الحمام — نظام تسلسلي لتسجيل الحمام وأنسابها وأزواجها ويومياتها، يعمل محليًا بدون إنترنت"
+    />
+    <title>دفتر الحمام — الأنساب واليوميات</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="vendor/clusterize.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f6f5c'/%3E%3Cpath d='M8 22c0-4.4 3.6-8 8-8h3.5l2.5-4 1 5v4l-4.5 3.5H8z' fill='%23fff'/%3E%3Ccircle cx='19.5' cy='11.5' r='1.2' fill='%231f6f5c'/%3E%3C/svg%3E"
+    />
+  </head>
+
+  <body>
+    <a class="skip-link" href="#view">تخطّى للمحتوى</a>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" width="22" height="22" fill="none">
+              <path
+                d="M7 23c0-4.4 3.6-8 8-8h3.5l2.5-4 1 5v4l-4.5 3.5H7z"
+                fill="currentColor"
+              />
+              <circle cx="18.5" cy="11.5" r="1.2" fill="var(--brand)" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <strong>دفتر الحمام</strong>
+            <span id="farmName">مزرعة الحمام</span>
+          </div>
+        </div>
+
+        <nav class="tabs" id="tabs" aria-label="أقسام الدفتر">
+          <button class="tab" data-act="tab" data-view="dash">الرئيسية</button>
+          <button class="tab" data-act="tab" data-view="pigeons">الحمام</button>
+          <button class="tab" data-act="tab" data-view="farm">المزرعة</button>
+          <button class="tab" data-act="tab" data-view="logs">اليوميات</button>
+          <button class="tab" data-act="tab" data-view="chat">المجتمع</button>
+          <button class="tab" data-act="tab" data-view="data">البيانات</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="btn ghost no-print" type="button" data-act="log-new">
+            <span class="hide-sm">سجل يومية</span><span class="only-sm">+ يومية</span>
+          </button>
+          <button class="btn primary no-print" type="button" data-act="pigeon-new">
+            <span class="hide-sm">حمامة جديدة</span><span class="only-sm">+ حمامة</span>
+          </button>
+          <button class="icon-btn" id="lockModeBtn" type="button" data-act="lock-toggle" aria-label="وضع القفل" title="وضع القفل">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="10" width="16" height="10" rx="2" />
+              <path d="M8 10V7a4 4 0 018 0v3" />
+            </svg>
+          </button>
+          <button class="icon-btn" type="button" data-act="open-modern" aria-label="الشاشة العصرية" title="الشاشة العصرية">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <path d="M3 9h18M9 21V9" />
+            </svg>
+          </button>
+          <button class="icon-btn" type="button" data-act="guide" aria-label="دليل سريع" title="دليل سريع">؟</button>
+          <button class="icon-btn" id="themeBtn" type="button" data-act="theme" aria-label="تبديل الوضع الليلي"></button>
+          <button class="icon-btn" id="lockBtn" type="button" data-act="lock" aria-label="قفل الدفتر" title="قفل الدفتر"></button>
+        </div>
+      </header>
+
+      <div class="banner" id="fileBanner" hidden>
+        <span>
+          انت فاتح الملف مباشرة من <code>file://</code>. بعض المتصفحات بتمسح الحفظ في الحالة دي.
+          اضمن بياناتك بتشغيل <code>start.bat</code> وفتح <code>localhost:4322</code>.
+        </span>
+        <button type="button" class="btn small" id="dismissBanner">تمام</button>
+      </div>
+
+      <main id="view" class="view" role="main" tabindex="-1"></main>
+
+      <footer class="foot no-print">
+        <span>بياناتك محفوظة على جهازك فقط — اعمل نسخة احتياطية من تبويب «البيانات».</span>
+        <span id="footCount"></span>
+      </footer>
+    </div>
+
+    <div class="assist" id="assist">
+      <div class="assist-panel" id="assistPanel" hidden>
+        <div class="assist-head">
+          <strong>مساعد الدفتر</strong>
+          <button type="button" class="icon-btn sm" id="assistClose" aria-label="إغلاق المساعد">✕</button>
+        </div>
+        <div class="assist-log" id="assistLog">
+          <div class="assist-msg bot">أهلاً! جرّب: «افتح الحسابات» · «حمامة جديدة» · «ابحث P-001»</div>
+        </div>
+        <form class="assist-form" id="assistForm">
+          <input name="q" placeholder="اكتب أمرك…" autocomplete="off" aria-label="أمر للمساعد" />
+          <button class="btn small primary" type="submit">إرسال</button>
+        </form>
+      </div>
+      <button class="assist-fab" id="assistFab" type="button" aria-label="مساعد الدفتر" title="مساعد الدفتر">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15a4 4 0 01-4 4H8l-5 3V6a4 4 0 014-4h10a4 4 0 014 4z" />
+          <path d="M8 10h8M8 13h5" />
+        </svg>
+      </button>
+    </div>
+
+    <div id="modal" class="modal-backdrop" hidden></div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="printSheet" aria-hidden="true"></div>
+
+    <div id="lockScreen" class="lock-screen" hidden>
+      <form class="lock-card" id="lockForm" autocomplete="off">
+        <div class="lock-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="34" height="34" fill="none">
+            <path d="M7 23c0-4.4 3.6-8 8-8h3.5l2.5-4 1 5v4l-4.5 3.5H7z" fill="currentColor" />
+            <circle cx="18.5" cy="11.5" r="1.2" fill="var(--brand)" />
+          </svg>
+        </div>
+        <h1>دفتر الحمام</h1>
+        <p class="lock-sub">ادخل الرقم التسلسلي اللي صدره لك مالك البرنامج</p>
+
+        <input
+          id="lockCode"
+          name="code"
+          class="lock-input"
+          dir="ltr"
+          placeholder="HM-0001-XXXXXXXXXX"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="characters"
+          required
+        />
+
+        <p class="lock-msg" id="lockMsg" role="alert"></p>
+
+        <div id="lockPasskey" hidden></div>
+
+        <button type="submit" class="btn primary lock-btn">فتح الدفتر</button>
+
+        <div class="lock-request-bar">
+          <button type="button" class="link" id="lockRequestBtn">مش عندك كود؟ اطلب كود من المالك</button>
+        </div>
+
+        <div class="lock-request" id="lockRequest" hidden>
+          <div class="lock-request-head">
+            <strong>طلب كود جديد</strong>
+            <button type="button" class="link" id="lockRequestClose">إغلاق</button>
+          </div>
+          <input id="reqName" placeholder="اسمك" maxlength="40" />
+          <input id="reqPhone" placeholder="تليفون للتواصل (اختياري)" dir="ltr" maxlength="25" />
+          <input id="reqFarm" placeholder="اسم المزرعة (اختياري)" maxlength="40" />
+          <textarea id="reqNote" rows="2" placeholder="ملاحظات (اختياري)" maxlength="200"></textarea>
+          <button type="button" class="btn primary" id="lockRequestSend">إرسال الطلب</button>
+          <div class="lock-request-out" id="lockRequestOut" hidden></div>
+        </div>
+
+        <div class="lock-foot">
+          <span>يعمل محليًا — بدون إنترنت ولا اشتراك</span>
+          <button type="button" class="link" id="lockHintBtn">الرقم المحفوظ على الجهاز؟</button>
+        </div>
+        <p class="lock-hint" id="lockHint" hidden></p>
+      </form>
+    </div>
+
+    <noscript>
+      <div class="noscript">الدفتر محتاج تشغيل JavaScript في المتصفح.</div>
+    </noscript>
+
+    <script src="license.js"></script>
+    <script src="genetics.js"></script>
+    <script src="sortable.min.js"></script>
+    <script src="vendor/clusterize.min.js"></script>
+    <script src="vendor/gsap.min.js"></script>
+    <script src="vendor/chart.umd.js"></script>
+    <script src="vendor/confetti.min.js"></script>
+    <script src="vendor/html2canvas.min.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
